@@ -1,0 +1,87 @@
+worker_processes 1;
+pid /tmp/nginx.pid;
+error_log /dev/stderr warn;
+
+events {
+    worker_connections 128;
+}
+
+http {
+    server_tokens off;
+    default_type application/json;
+
+    # Non-content access log only: method, path, status, latency (zero bodies, query strings, or headers).
+    log_format minimal '$time_iso8601 $request_method $uri $status $request_time';
+    access_log /dev/stdout minimal;
+
+    # Read-only rootfs friendly temp paths under /tmp tmpfs.
+    client_body_temp_path /tmp/client_temp;
+    proxy_temp_path /tmp/proxy_temp;
+    fastcgi_temp_path /tmp/fastcgi_temp;
+    uwsgi_temp_path /tmp/uwsgi_temp;
+    scgi_temp_path /tmp/scgi_temp;
+
+    sendfile off;
+    keepalive_timeout 15s;
+    client_max_body_size 128k;
+    client_body_timeout 10s;
+    client_header_timeout 10s;
+
+    resolver __DNS_RESOLVER__ valid=60s ipv6=off;
+    resolver_timeout 5s;
+
+    server {
+        listen __LISTEN_PORT__;
+        server_name _;
+
+        add_header Cache-Control "no-store" always;
+        add_header X-Content-Type-Options "nosniff" always;
+
+        location = /health {
+            if ($request_method != GET) {
+                return 405 '{"error":{"code":"method_not_allowed"}}';
+            }
+            return 200 '{"status":"ok"}';
+        }
+
+        location = /v1/chat/completions {
+            limit_except POST {
+                deny all;
+            }
+            if ($args != "") {
+                return 400 '{"error":{"code":"bad_request"}}';
+            }
+
+            set $upstream "https://__UPSTREAM_HOST__:__UPSTREAM_PORT__/v1/chat/completions";
+
+            proxy_http_version 1.1;
+            proxy_pass_request_headers off;
+            proxy_pass_request_body on;
+            proxy_redirect off;
+            proxy_max_temp_file_size 0;
+
+            proxy_set_header Connection "";
+            proxy_set_header Host "__UPSTREAM_HOST__";
+            proxy_set_header Authorization "Bearer __UPSTREAM_API_KEY__";
+            proxy_set_header Content-Type "application/json";
+            proxy_set_header Accept "application/json";
+
+            proxy_ssl_verify on;
+            proxy_ssl_server_name on;
+            proxy_ssl_name "__UPSTREAM_HOST__";
+            proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+            proxy_ssl_protocols TLSv1.2 TLSv1.3;
+            proxy_ssl_verify_depth 5;
+
+            proxy_connect_timeout 5s;
+            proxy_send_timeout 15s;
+            proxy_read_timeout 25s;
+
+            proxy_pass $upstream;
+        }
+
+        location / {
+            return 404 '{"error":{"code":"not_found"}}';
+        }
+    }
+}

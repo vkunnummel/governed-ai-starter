@@ -1,0 +1,26 @@
+{
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 60s
+			write 5m
+			idle 2m
+		}
+	}
+}
+
+{$APP_DOMAIN:localhost} {
+	request_body {
+		max_size 128KB
+	}
+
+	reverse_proxy app:8000 {
+		header_down -Server
+	}
+
+	header {
+		-Server
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+	}
+}

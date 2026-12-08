@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci_postgres_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Bootstrap PostgreSQL least-privilege roles
+        env:
+          PGPASSWORD: ci_postgres_password
+        run: |
+          psql -h 127.0.0.1 -U postgres \
+            -v owner_password=ci_owner_pw \
+            -v app_password=ci_runtime_pw \
+            -f deploy/scripts/database_roles.sql
+      - name: Run dual-branch Alembic migrations
+        env:
+          MIGRATION_DATABASE_URL: postgresql://app_owner:ci_owner_pw@127.0.0.1:5432/governed_app
+        run: alembic upgrade heads
+      - name: Lint with ruff
+        run: ruff check packages editions services tests
+      - name: Run test suite
+        env:
+          DATABASE_URL: postgresql://app_runtime:ci_runtime_pw@127.0.0.1:5432/governed_app
+          TEST_DATABASE_URL: postgresql://app_runtime:ci_runtime_pw@127.0.0.1:5432/governed_app
+        run: pytest -q
+      - name: Static security checks (bandit + pip-audit)
+        run: |
+          bandit -r packages editions services/ai/server --severity-level medium --confidence-level medium -q
+          grep -v '^-e ' requirements.txt > /tmp/root-deps.txt
+          pip-audit -r /tmp/root-deps.txt
+          pip-audit -r services/ai/requirements.txt
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build app, ai, and ai-proxy images
+        run: |
+          docker build -t governed-app .
+          docker build -f services/ai/Dockerfile -t governed-ai .
+          docker build -t governed-ai-proxy ./services/ai-proxy
+      - name: Verify runtime image & packaged Alembic heads
+        run: |
+          docker run --rm governed-app python -c "import governed_metamodel, governed_core, starter.edition; print('OK')"
+          docker run --rm governed-app alembic heads
+          docker run --rm governed-ai python -c "import governed_metamodel, server.main; print('OK')"
