@@ -1,12 +1,12 @@
 # Exact runtime pins for governed-ai-starter (app + local monorepo packages).
-fastapi==0.165.0
-uvicorn==0.54.0
-pydantic==2.14.3
+fastapi==0.168.3
+uvicorn==0.58.0
+pydantic==2.14.4
 httpx==0.29.0
-psycopg[binary]==3.3.9
-psycopg-pool==3.3.3
+psycopg[binary]==3.3.10
+psycopg-pool==3.3.4
 alembic==1.20.1
-SQLAlchemy==2.1.9
-cryptography==50.0.2
+SQLAlchemy==2.1.10
+cryptography==51.0.1
 -e ./packages/metamodel
 -e ./packages/core
