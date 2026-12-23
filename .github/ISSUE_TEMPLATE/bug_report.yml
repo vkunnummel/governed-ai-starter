@@ -1,0 +1,63 @@
+name: Bug report
+description: Report a reproducible bug (never post security vulnerabilities or real secrets here)
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug!
+        **Security vulnerabilities:** Do not open a public issue. Use **Private Vulnerability Reporting** in the Security tab (see `SECURITY.md`).
+        **Privacy:** Omit real credentials, workspace IDs, personal data, or live note contents. Use synthetic data only.
+
+  - type: dropdown
+    id: layer
+    attributes:
+      label: Affected layer
+      options:
+        - packages/metamodel (M2 kernel)
+        - packages/core (multi-tenant platform)
+        - editions/starter (Workspace Notes + smoke client)
+        - services/ai (AI runtime)
+        - services/ai-proxy (egress proxy)
+        - deploy / Docker / CI
+        - docs
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear, concise description of the bug.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact command or demo step where the result diverged.
+      placeholder: |
+        1. Run `python3 deploy/scripts/demo.py`
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: |
+        - OS:
+        - Docker / Compose version:
+        - Python version:
+        - Browser (if applicable):
+    validations:
+      required: true

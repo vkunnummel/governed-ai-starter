@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="650" viewBox="0 0 1100 650" role="img" aria-labelledby="title description">
+  <title id="title">Workspace Notes checks consent twice</title>
+  <desc id="description">FastAPI checks consent at preview and again when the user approves sending. It reads tenant-scoped notes and consent from PostgreSQL. If a participant withdraws consent before the second check, the app stops with zero new model calls. On success it sends a signed request to the AI service. The demo uses a local mock. The regional route uses a credential proxy and an approved provider. The user saves edits separately.</desc>
+  <style>
+    text { font-family: Arial, "Liberation Sans", sans-serif; fill: #102c43; font-size: 19px }
+    .heading { font-size: 24px; font-weight: bold }
+    .label { font-size: 15px; letter-spacing: 1.6px; font-weight: bold; fill: #436078 }
+    .muted { fill: #39576c }
+    .white { fill: #fff }
+    .teal { fill: #006858 }
+    .red { fill: #9c3224 }
+    .line { fill: none; stroke: #47657a; stroke-width: 3; stroke-linejoin: round }
+    .icon { fill: none; stroke: #146d75; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round }
+    .box { fill: white; stroke: #bdceda; stroke-width: 1.6 }
+  </style>
+  <rect width="1100" height="650" fill="#f3f7fa"/>
+  <path d="M0 0H1100V84H0Z" fill="#102c43"/>
+  <text x="32" y="54" class="white" style="font-size:34px;font-weight:bold">Consent is checked twice</text>
+  <text x="1068" y="49" text-anchor="end" class="label" style="fill:#9eead9">GOVERNED AI STARTER  /  WORKSPACE NOTES</text>
+
+  <!-- Preview and execution use the same application and tenant-scoped data. -->
+  <rect x="30" y="123" width="270" height="177" rx="14" class="box"/>
+  <g transform="translate(53 144)" class="icon">
+    <rect width="32" height="26" rx="4"/><path d="M0 8H32 M6 4h1 M11 4h1 M10 17l4 4 8-8"/>
+  </g>
+  <text x="99" y="165" class="heading">Browser</text>
+  <text x="53" y="204">Review the prompt</text>
+  <text x="53" y="230">and destination.</text>
+  <text x="53" y="273" font-weight="bold">Approve and send</text>
+  <path class="line" d="M300 197H357 M370 227H313"/>
+  <path fill="#47657a" d="M354 190l13 7-13 7z M316 220l-13 7 13 7z"/>
+
+  <rect x="370" y="107" width="360" height="212" rx="14" fill="#fff" stroke="#146d75" stroke-width="2.5"/>
+  <text x="394" y="143" class="heading">FastAPI</text>
+  <text x="706" y="141" text-anchor="end" class="label teal">APPLICATION</text>
+  <path d="M394 159H706" stroke="#c4d6db"/>
+  <circle cx="410" cy="188" r="15" fill="#096d65"/>
+  <text x="410" y="195" text-anchor="middle" class="white" font-weight="bold">1</text>
+  <text x="438" y="195" font-weight="bold">Preview</text>
+  <text x="438" y="220">Check access and consent.</text>
+  <circle cx="410" cy="249" r="15" fill="#096d65"/>
+  <text x="410" y="256" text-anchor="middle" class="white" font-weight="bold">2</text>
+  <text x="438" y="256" font-weight="bold">Send</text>
+  <text x="438" y="280">Recheck consent and match</text>
+  <text x="438" y="302">the single-use preview.</text>
+
+  <path class="line" d="M743 212H787"/>
+  <path fill="#47657a" d="M746 205l-13 7 13 7z M784 205l13 7-13 7z"/>
+  <rect x="800" y="123" width="270" height="177" class="box" rx="14"/>
+  <g transform="translate(823 143)" class="icon">
+    <ellipse cx="15" cy="6" rx="15" ry="6"/><path d="M0 6v18c0 8 30 8 30 0V6M0 15c0 8 30 8 30 0"/>
+  </g>
+  <text x="866" y="165" class="heading">PostgreSQL 18</text>
+  <text x="823" y="204">Notes and consent</text>
+  <text x="823" y="230">scoped to each tenant.</text>
+  <text x="823" y="273" font-weight="bold">Row-level security</text>
+
+  <!-- A denial stops at the app, before a model request. -->
+  <path d="M550 319V360" class="line"/>
+  <path d="M550 360H165V409" fill="none" stroke="#b74030" stroke-width="3" stroke-linejoin="round"/>
+  <path fill="#b74030" d="M158 406h14l-7 13z"/>
+  <text x="345" y="348" text-anchor="middle" class="red" font-weight="bold">Consent withdrawn</text>
+  <path d="M550 360V409" fill="none" stroke="#007464" stroke-width="3"/>
+  <path fill="#007464" d="M543 406h14l-7 13z"/>
+  <circle cx="550" cy="360" r="6" fill="#102c43"/>
+  <text x="569" y="354" class="teal" font-weight="bold">Checks pass</text>
+  <text x="569" y="382" class="teal">Signed request</text>
+  <rect x="30" y="421" width="270" height="149" rx="14" fill="#fff1ea" stroke="#dd9c8b" stroke-width="1.6"/>
+  <path d="M61 445h13l9 9v13l-9 9H61l-9-9v-13Z" fill="#b74030"/>
+  <path d="M60 460h15" stroke="#fff" stroke-width="3"/>
+  <text x="95" y="468" class="heading red">Send blocked</text>
+  <text x="53" y="508" class="red">The app stops here.</text>
+  <text x="53" y="542" class="red" font-weight="bold">0 new model calls</text>
+
+  <rect x="370" y="421" width="360" height="149" rx="14" fill="#e1f6ef" stroke="#68b5a4" stroke-width="1.6"/>
+  <text x="394" y="461" class="heading teal">AI service</text>
+  <text x="394" y="493">Verifies the signature,</text>
+  <text x="394" y="518">destination and budget.</text>
+  <text x="394" y="549" class="teal" font-weight="bold">No database credentials</text>
+
+  <!-- The mock and regional deployment are alternative routes. -->
+  <path d="M730 461H760V389H787" class="line"/>
+  <path d="M730 527H787" class="line" stroke-dasharray="6 5"/>
+  <path fill="#47657a" d="M784 382l13 7-13 7z M784 520l13 7-13 7z"/>
+  <rect x="800" y="346" width="270" height="86" rx="12" class="box"/>
+  <text x="823" y="375" class="label teal">DEMO</text>
+  <text x="823" y="408" class="heading">Local mock</text>
+  <rect x="800" y="450" width="270" height="120" rx="12" class="box"/>
+  <text x="823" y="480" class="label">REGIONAL ROUTE</text>
+  <text x="823" y="512" font-weight="bold">Proxy adds the key</text>
+  <path d="M831 522v18m-6-6 6 6 6-6" class="icon"/>
+  <text x="850" y="546">Approved provider</text>
+
+  <path d="M30 593H1070" stroke="#bdceda"/>
+  <text x="550" y="629" text-anchor="middle"><tspan font-weight="bold">Saving is separate.</tspan> The model returns a draft. You decide which edits to save.</text>
+</svg>

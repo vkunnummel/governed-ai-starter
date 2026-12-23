@@ -106,7 +106,7 @@ Keep one Notes example, the existing FastAPI and PostgreSQL stack, and the local
 | Explicitly save the draft | Revision increases once and the decision record shows the save |
 | Look from the second workspace | No access through list, search, update, trash, AI or export |
 
-- [x] Add this flow to CI with real PostgreSQL roles and the mock. Exercise the browser's conflict and draft recovery behavior. Test both a fresh install and an upgrade from the reviewed snapshot, including an old encrypted note and trash entry.
+- [x] Add this flow to CI with real PostgreSQL roles and the mock. Exercise the browser's conflict and draft recovery behavior. Test both a fresh install and an upgrade from baseline migrations (`core_0001` and `starter_0001`), including an old encrypted note and trash entry.
 - [x] Match README claims to the checks actually run. Explain where provider credentials are isolated, which examples run canaries, and which deployment guarantees require external evidence. Invite first-time contributors to try the walkthrough in [Contributing](../CONTRIBUTING.md).
 
 ## Release boundary

@@ -18,15 +18,9 @@ The demo builds the images, starts a temporary PostgreSQL 18 database and runs s
 
 ## How a request travels
 
-```mermaid
-flowchart LR
-    UI[Browser] -->|Review and approve| App[FastAPI]
-    App <-->|Tenant-scoped notes| DB[(PostgreSQL 18)]
-    App -->|Signed request| AI[AI service]
-    AI -->|Demo| Mock[Local mock]
-    AI -. Regional deployment .-> Proxy[Credential proxy]
-    Proxy -.-> Provider[Approved provider]
-```
+![FastAPI checks consent at preview and again at send. Withdrawal blocks the request. Approved requests go through the AI service to the local mock or through a regional proxy to an approved provider.](docs/images/governed-request.svg)
+
+[Try withdrawing consent between preview and send](docs/demo.md#repeat-it-in-the-browser) or [explore the full architecture](docs/architecture.md).
 
 - **Who can see a note?** The app checks permissions. PostgreSQL enforces row-level security for the runtime role. The AI service has no database credentials.
 - **Who can approve a send?** The workspace switch and [required consents](editions/starter/README.md#whose-consent-is-required) must allow it. A single-use preview binds the request to the text, destination and note revision. The user reviews the draft before saving.

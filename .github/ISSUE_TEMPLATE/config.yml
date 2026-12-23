@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (Private)
+    url: https://github.com/vkunnummel/governed-ai-starter/security/advisories/new
+    about: Privately report security issues via GitHub Security Advisories instead of opening a public issue.
+  - name: Questions & Architecture Discussions
+    url: https://github.com/vkunnummel/governed-ai-starter/discussions
+    about: Ask questions, share custom editions, or discuss metamodel architecture with the community.

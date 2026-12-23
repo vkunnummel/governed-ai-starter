@@ -1,0 +1,42 @@
+name: Feature or design proposal
+description: Propose an improvement while preserving strict metamodel -> core -> edition boundaries
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an architecture question or open-ended idea? Consider starting a thread in **Discussions** first.
+
+  - type: checkboxes
+    id: layers
+    attributes:
+      label: Architecture layers affected
+      description: Select every layer this proposal touches.
+      options:
+        - label: packages/metamodel (M2 kernel — must remain pure and deployment-agnostic)
+        - label: packages/core (multi-tenant platform — must never import editions)
+        - label: editions/starter (reference M1 edition)
+        - label: services/ai or services/ai-proxy (edition-blind, database-free)
+        - label: deploy / docs / tests
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What limitation or developer friction does this solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed design
+      description: Describe the API, schema, or metamodel change and how it preserves fail-closed defaults.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any simpler approaches or trade-offs you considered.
