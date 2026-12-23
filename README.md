@@ -106,7 +106,7 @@ If AI is unavailable, you can still edit and save notes. See [AI availability an
 
 With development dependencies and a migrated test database, the script runs Ruff, pytest, Bandit and, when installed, pip-audit. The [conformance tests](tests/starter/test_starter_conformance.py) use synthetic canaries for Starter and the clinical follow-up and link guardian examples. The B2B example checks registration and permissions.
 
-The [Docker CI job](.github/workflows/ci.yml) runs the [demo checks](docs/demo.md#automated-checks) on a fresh database and an upgrade from the reviewed source. The browser test covers consent withdrawal and conflicting edits. These tests use a mock and provide no evidence about a live provider’s behavior.
+The [Docker CI job](.github/workflows/ci.yml) runs the [demo checks](docs/demo.md#automated-checks) on a fresh database and on an upgrade from baseline migrations (`core_0001` and `starter_0001`) seeded with synthetic legacy records. The browser test covers consent withdrawal and conflicting edits. These tests use a mock and provide no evidence about a live provider’s behavior.
 
 ---
 
