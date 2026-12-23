@@ -1,0 +1,1 @@
+"""Starter AI assistant subpackage."""

@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "governed-core"
+version = "0.1.0"
+description = "Backend-only multi-tenant FastAPI + PostgreSQL FORCE RLS + AES-256-GCM + governed AI core."
+requires-python = ">=3.12"
+license = "Apache-2.0"
+authors = [{ name = "The governed-ai-starter Contributors" }]
+dependencies = [
+  "governed-metamodel>=0.1.0",
+  "fastapi>=0.165",
+  "starlette>=0.40",
+  "pydantic>=2.0",
+  "httpx>=0.28",
+  "psycopg[binary]>=3.3",
+  "psycopg-pool>=3.3",
+  "alembic>=1.20",
+  "SQLAlchemy>=2.1",
+  "cryptography>=50",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["governed_core*"]
+
+[tool.setuptools.package-data]
+governed_core = ["migrations/*.py", "migrations/script.py.mako", "migrations/versions/*.py"]
