@@ -44,7 +44,7 @@ flowchart TD
 ```
 
 - **M2 (`packages/metamodel`)** has **zero** web, database, HTTP, or vendor dependencies (Pydantic v2 only). It defines the invariant mathematics once.
-- **M1 (`packages/core` + `editions/<name>`)** instantiates M2 for a specific domain by declaring concrete roles, tables, sensitivity levels, regional floors, capabilities, and pipelines — validated fail-closed via `validate_spec(AppSpec)` at application boot.
+- **M1 (`packages/core` + `editions/<name>`)** instantiates M2 for a specific domain. The edition itself is an **executable M1 DSL** composed of smaller DSLs (roles, data catalogue, regions, and AI pipelines) — it declares the domain, core enforces the invariants, and `validate_spec(AppSpec)` rejects invalid editions fail-closed at boot.
 - **M0 (runtime)** evaluates every live request against M1/M2 rules, signs a short-lived canonical `SignedEnvelope`, executes server-proxied inference in `services/ai`, and validates the sanitized reply against a strict output contract.
 
 ---
@@ -75,7 +75,7 @@ Capabilities carry explicit effect bounds in their type definition (`capabilitie
 | `CapabilityRole` | Permitted `Authority` | Internal Data Access | Structural Constraint |
 | --- | --- | --- | --- |
 | **`ASSISTANT`** | `Authority.DRAFT` only | Declared non-secret `FieldRef`s | Must be followed by a `DRAFT_APPROVAL` human checkpoint; never mutates the DB directly. |
-| **`GUARDIAN`** | `Authority.ADVISORY` or `Authority.DETERMINISTIC` | **Zero** (`external_only=True`, `inputs=()`) | Must include at least one `DeterministicStep` in its pipeline (rules decide first and can short-circuit via `Veto`). |
+| **`GUARDIAN`** | `Authority.ADVISORY` or `Authority.DETERMINISTIC` | **Zero** (`external_only=True`, `inputs=()`) | Must include at least one `DeterministicStep` and end with a `DeterministicStep` or required `DRAFT_APPROVAL` human checkpoint after the last `GUARDIAN` `AIStep`. |
 
 There is **no `Authority.WRITE` or `Authority.EXECUTE` enum value** anywhere in the metamodel. Autonomous database mutations by AI are structurally unrepresentable.
 

@@ -1,5 +1,7 @@
 # Building Your Own Edition & Adding AI Capabilities
 
+An edition is itself an **executable M1 DSL** composed of smaller DSLs (roles, data catalogue, regions, and Style B AI pipelines): the edition declares domain rules and workflows, `governed_core` enforces data protection and tenant boundaries, and `governed_metamodel` rejects invalid editions fail-closed at startup.
+
 `editions/starter` is intentionally small (~350 lines of backend Python) so you can copy it and replace `notes` with your own domain in under an hour without modifying `packages/metamodel` or `packages/core`.
 
 ---
@@ -12,9 +14,9 @@ Create `editions/<your_edition>/` with six small files:
    - At least one role must use `RoleCategory.OWNER` (with any domain name you choose, e.g. `"owner"`, `"org_owner"`, `"medical_director"`).
    - Non-owners cannot hold `Edition.owner_only_permissions` (`"delete_group"` is always owner-only; B2B editions may customize `owner_only_permissions` to delegate `"remove_members"` or `"undo_deletions"` to `MANAGER` admins).
    - `MANAGED` roles hold zero core or AI permissions, and optional `roster_permission` can hide `GET /api/v1/members` from external `PARTICIPANT` guests.
-2. **`catalogue.py`** — Declare every edition `TableSpec` (`scope="tenant"` for FORCE RLS tables, or `scope="system"` for hashed device/OIDC lookup indexes), classifying every column as `plain`, `encrypted` (`text`/`json`/`bytes`), or `secret`.
+2. **`catalogue.py`** — Declare every edition `TableSpec` (`scope="tenant"` for FORCE RLS tables, or `scope="system"` for hashed device/OIDC lookup indexes), classifying every column as `plain`, `encrypted` (`text`/`json`/`bytes`), or `secret`. Every edition table marked `export=True` must bind an `export_scope` backed by a collector in `Edition.export.scopes`, and tenant tables cannot declare `external` as `default_sensitivity` (editions can only tighten sensitivity above Core's subject-derived floor). When multiple edition tables share an `export_scope`, startup checks verify that a collector is registered for that scope, not that it queries every table in it—cover multi-table collectors in your edition tests.
 3. **`migrations/0001_<edition>.py`** — Forward-only Alembic migration with `branch_labels = ("<your_edition>",)` and `depends_on = "core_0001"`. Call `enable_tenant_rls("<table>")` and `grant_runtime("<table>")` on every tenant table. Point `alembic.ini`'s `version_locations` to `governed_core:migrations/versions %(here)s/editions/<your_edition>/migrations`.
-4. **Feature routers & DB** — Always scope database access via `with db.connect(me["group_id"]) as c:` and encrypt/decrypt columns via `db.seal` / `db.unseal_row`.
+4. **Feature routers & DB** — Always scope database access via `with db.connect(me["group_id"]) as c:` and encrypt/decrypt columns via `db.seal` / `db.unseal_row`. Note the boundary honestly: PostgreSQL `FORCE RLS` enforces tenant-to-tenant isolation, while within-tenant record visibility (such as private vs. shared rows) is enforced by the edition's queries and `resolve_entity` / `can_access` hooks.
 5. **`edition.py`** — Assemble an `Edition(...)` object registering `roles`, `tables`, `routers`, `switches`, `trash_kinds`, `export`, `search`, optional `resolve_entity` (Seam B), `ai_capabilities`, and `ai_pipelines`.
 6. **`main.py`** — Composition root calling `load_secret_files()` and `governed_core.app.create_app(settings, EDITION)`.
 
@@ -53,7 +55,7 @@ HIPAA_REGION = Region(
 )
 ```
 
-Pass `lattice=CLINICAL_LATTICE, lattice_levels=CLINICAL_LEVELS, regions={"hipaa_us": HIPAA_REGION}` on your `Edition`. Both `governed_core` and `services/ai` adapt automatically without a single change to core policy code!
+Pass `lattice=CLINICAL_LATTICE, lattice_levels=CLINICAL_LEVELS, regions={"hipaa_us": HIPAA_REGION}` on your `Edition`. `lattice_levels` must rise monotonically in your lattice (`external < personal <= shared <= restricted`), with `restricted` floor-locked in the active region. Editions may add custom named regions that satisfy the baseline floor, but may never override Core's built-in regions (`strict_default`, `eu_example`, `multi_region`). Both `governed_core` and `services/ai` adapt automatically without a single change to core policy code!
 
 ---
 
@@ -76,7 +78,7 @@ Pass `lattice=CLINICAL_LATTICE, lattice_levels=CLINICAL_LEVELS, regions={"hipaa_
 `GUARDIAN` capabilities screen external untrusted content (such as an external URL or imported document) before users consume it. M2 enforces three structural rules on every `GUARDIAN` capability:
 - Must declare `external_only=True` and **zero** internal `FieldRef` inputs.
 - Must hold `Authority.ADVISORY` or `Authority.DETERMINISTIC`.
-- Every `GUARDIAN` pipeline must contain at least one `DeterministicStep` (deterministic rules decide first and can short-circuit via `Veto` before any AI call!).
+- Every `GUARDIAN` pipeline must contain at least one `DeterministicStep` **and** must include a `DeterministicStep` or required `DRAFT_APPROVAL` `HumanCheckpoint` after its last `GUARDIAN` `AIStep` (deterministic rules or a human decide; AI only advises!).
 
 ```python
 from governed_metamodel import (
@@ -105,6 +107,10 @@ def deterministic_url_check(state):
         return Veto(code="insecure_scheme", reason="Only HTTPS URLs are permitted")
     return {"checked_url": url}
 
+def deterministic_verdict(state):
+    advisory = state["advisory"]
+    return {"allow_link": not advisory.flagged, "summary": advisory.risk_summary}
+
 SCREEN_LINK_PIPELINE = Pipeline(
     id="guardian_screen_link",
     name="Screen an external link",
@@ -121,6 +127,7 @@ SCREEN_LINK_PIPELINE = Pipeline(
             },
             output_key="advisory",
         ),
+        DeterministicStep("decide", deterministic_verdict, "Deterministic policy decision"),
     ),
 )
 ```

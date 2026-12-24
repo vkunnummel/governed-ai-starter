@@ -239,6 +239,7 @@ def test_clinical_edition_custom_lattice_hipaa_retention_and_guardian_conformanc
         steps=(
             DeterministicStep("https_only", _url_gate, "Enforce HTTPS"),
             AIStep("advise", link_cap, lambda s: {"url": s["checked_url"]}, "advisory"),
+            DeterministicStep("decide", lambda s: {"allow": True}, "Final deterministic policy decision"),
         ),
     )
 

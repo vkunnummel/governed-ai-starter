@@ -111,12 +111,31 @@ def resolve_data_context(
         else:
             for ref in entities:
                 row_subjects, row_levels = _default_resolve_row(ref.table, ref.row_id, group_id, c)
+                if any(
+                    rlvl == lvls.external
+                    or (
+                        lvls.external in ed.lattice.levels
+                        and rlvl in ed.lattice.levels
+                        and ed.lattice.dominates(lvls.external, rlvl)
+                    )
+                    for rlvl in row_levels
+                ):
+                    raise RuntimeError(
+                        f"Tenant table {ref.table!r} cannot use external default_sensitivity {lvls.external!r}"
+                    )
                 custom = ed.resolve_entity(ref.table, ref.row_id, me, c) if ed.resolve_entity else None
                 if custom is not None:
                     if not custom.visible:
                         raise web.not_found("Entity")
                     for clvl in custom.sensitivity_levels:
-                        if clvl not in ed.lattice.levels or clvl == lvls.external:
+                        if (
+                            clvl not in ed.lattice.levels
+                            or clvl == lvls.external
+                            or (
+                                lvls.external in ed.lattice.levels
+                                and ed.lattice.dominates(lvls.external, clvl)
+                            )
+                        ):
                             raise RuntimeError(
                                 f"Edition resolve_entity returned invalid tenant sensitivity level {clvl!r}"
                             )
@@ -137,13 +156,14 @@ def resolve_data_context(
             else:
                 consentable.add(sid)
 
-        if not all_levels:
-            if all_subjects == {actor_id}:
-                all_levels.add(lvls.personal)
-            elif len(all_subjects) > 1 or (all_subjects and actor_id not in all_subjects):
-                all_levels.add(lvls.shared)
-            else:
-                all_levels.add(floor_level)
+        # Always add Core's subject-derived baseline so TableSpec.default_sensitivity
+        # or resolve_entity can only tighten sensitivity via lattice join, never lower it.
+        if all_subjects == {actor_id}:
+            all_levels.add(lvls.personal)
+        elif len(all_subjects) > 1 or (all_subjects and actor_id not in all_subjects):
+            all_levels.add(lvls.shared)
+        else:
+            all_levels.add(floor_level)
 
     return DataContext(
         actor_id=actor_id,

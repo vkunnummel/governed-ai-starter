@@ -49,7 +49,7 @@ Complete inventory of what **`governed-ai-starter`** provides out of the box acr
 ## 5. Governed Server-Proxied AI
 
 - **Two-lock activation & revocable consents:** Off by default. Requires workspace feature switch (`group_settings`) **and** explicit personal consent (`GET/PUT /api/v1/me/ai-consent`) across dynamically derived edition consent scopes. Revoking consent or removing a member takes effect immediately.
-- **Authoritative DataContext resolution (Seam B):** `governed_core.ai.resolver` derives subjects and sensitivity from `TableSpec` metadata under `FORCE RLS` and monotonically unions optional `edition.resolve_entity` hooks (hooks can never drop catalogue owners/subjects or downgrade tenant rows to `external`). Any `MANAGED` or unknown subject escalates effective sensitivity to `edition.lattice_levels.restricted`.
+- **Authoritative DataContext resolution (Seam B):** `governed_core.ai.resolver` derives subjects and sensitivity from `TableSpec` metadata under `FORCE RLS` and monotonically unions optional `edition.resolve_entity` hooks (table defaults and hooks can never drop catalogue owners/subjects or downgrade sensitivity below Core's subject-derived floor, and tenant tables cannot use `external`). Any `MANAGED` or unknown subject escalates effective sensitivity to `edition.lattice_levels.restricted`.
 - **[Workspace Notes consent history](../editions/starter/README.md#whose-consent-is-required)** — Each revision retains prior participants and sensitivity levels. Preview and execution require fresh checks against active membership and current grants. A missing participant or unknown history blocks AI for that note.
 - **Three server-proxied backend tiers:**
   - `LOCAL_SERVER` (`local_vllm`, `AI_LOCAL_SERVER_ENABLED=1` / `AI_LOCAL_SERVER_URL`) — `KeyHolder.NONE`, privacy rank 4.
@@ -58,7 +58,7 @@ Complete inventory of what **`governed-ai-starter`** provides out of the box acr
 - **Two-step `ASSISTANT` workflow (`preview` → `execute` → human save):**
   - `POST .../preview` (60/min) applies known-name redaction and returns a five-minute [preview reference](../editions/starter/README.md#reviewing-an-ai-request) for eligible requests. Repeating preview after an edit shows the final text and destination without contacting a model.
   - `POST .../execute` (20/hr per member, 40/hr per workspace) requires explicit approval, rechecks permission and consent, matches the final text and destination, then consumes the reference before dispatch. The user can edit the returned draft and save it against the original revision.
-- **External-only `GUARDIAN` support:** First-class support for `Authority.ADVISORY` / `DETERMINISTIC` screening pipelines with `external_only=True`, zero internal `FieldRef`s, and deterministic `Veto` short-circuiting before any AI call.
+- **External-only `GUARDIAN` support:** First-class support for `Authority.ADVISORY` / `DETERMINISTIC` screening pipelines with `external_only=True`, zero internal `FieldRef`s, deterministic `Veto` short-circuiting before any AI call, and a mandatory post-AI `DeterministicStep` or required `DRAFT_APPROVAL` checkpoint.
 - **Stateless AI runtime (`services/ai`) + credential-isolated proxy (`services/ai-proxy`):**
   - `services/ai` refuses startup if any provider API key env var is set, verifies HMAC + TTL + clock skew + `ReplayCache` (10,000 entries) + `MonthlyBudgetTracker`, wraps input in `<untrusted_input>`, and runs a fixpoint HTML/URL sanitizer (preserving numeric inequalities like `< 3.5` and `> 180`) at depth ≤ 16.
   - `services/ai-proxy` (non-root nginx) injects `Authorization: Bearer` from `UPSTREAM_API_KEY_FILE` via `awk`, pins `UPSTREAM_HOST` ∈ `ALLOWED_UPSTREAM_HOSTS`, strips incoming headers, rejects query strings, pins `/v1/chat/completions`, and enforces verified TLSv1.2+.
@@ -71,7 +71,7 @@ Complete inventory of what **`governed-ai-starter`** provides out of the box acr
 
 An edition registers a single immutable `Edition` dataclass validated fail-closed by pure `registry.problems()` at startup:
 - `roles`, `permissions`, `owner_only_permissions`, `roster_permission`, `passphrase_auth_enabled`, `limits`
-- `lattice`, `lattice_levels` (`LatticeLevels`), `regions` (30–3650d audit retention, custom `floor_locked_levels`, multi-region `allowed_regions`), optional `backends` factory
+- `lattice`, `lattice_levels` (`LatticeLevels`, ordered `external < personal <= shared <= restricted`), `regions` (custom named regions with 30–3650d audit retention, custom `floor_locked_levels`, multi-region `allowed_regions`; built-in core regions cannot be overridden), optional `backends` factory
 - `tables` (`scope="tenant"` or `scope="system"`), `routers`, `switches`, `trash_kinds`, `export`, `search`, `me_fields`, `resolve_entity`, `retention`, `headers` (`frame_src`, `connect_src`, `img_src`, `font_src`, `allow_self`), `ai_capabilities`, `ai_pipelines`
 - `member_recovery_months` overrides the default seven days. `prepare_member_purge` runs in the same transaction with expired members locked and returns the IDs to retain. `TrashKind.can_access` checks the original snapshot before showing a label or restoring a record.
 

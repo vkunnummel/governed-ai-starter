@@ -2,9 +2,10 @@
 
 ``validate_spec()`` enforces M2 invariants at startup:
 any broken invariant (managed role holding AI permission, secret column as AI
-input, guardian pipeline lacking deterministic control, assistant pipeline
-lacking a human draft-approval checkpoint or post-preview re-scrub step, floor
-weakening baseline) stops startup fail-closed.
+input, guardian pipeline lacking deterministic control or a post-AI
+deterministic/human gate, assistant pipeline lacking a human draft-approval
+checkpoint or post-preview re-scrub step, floor weakening baseline) stops
+startup fail-closed.
 """
 
 from __future__ import annotations
@@ -177,11 +178,32 @@ def validate_spec(spec: AppSpec) -> list[str]:
                     )
 
         roles_in_pipeline = {s.capability.role for s in ai_steps}
-        if CapabilityRole.GUARDIAN in roles_in_pipeline and not pipeline.deterministic_steps():
-            problems.append(
-                f"guardian pipeline {pipeline.id!r} must include at least one DeterministicStep "
-                "(deterministic checks decide; AI only advises)"
-            )
+        if CapabilityRole.GUARDIAN in roles_in_pipeline:
+            if not pipeline.deterministic_steps():
+                problems.append(
+                    f"guardian pipeline {pipeline.id!r} must include at least one DeterministicStep "
+                    "(deterministic checks decide; AI only advises)"
+                )
+            else:
+                last_guardian_idx = max(
+                    idx
+                    for idx, step in enumerate(pipeline.steps)
+                    if isinstance(step, AIStep) and step.capability.role == CapabilityRole.GUARDIAN
+                )
+                has_post_guard = any(
+                    isinstance(step, DeterministicStep)
+                    or (
+                        isinstance(step, HumanCheckpoint)
+                        and step.required
+                        and step.kind == CheckpointKind.DRAFT_APPROVAL
+                    )
+                    for step in pipeline.steps[last_guardian_idx + 1 :]
+                )
+                if not has_post_guard:
+                    problems.append(
+                        f"guardian pipeline {pipeline.id!r} must include a DeterministicStep or required "
+                        "DRAFT_APPROVAL HumanCheckpoint after its last GUARDIAN AIStep"
+                    )
         if CapabilityRole.ASSISTANT in roles_in_pipeline:
             last_assistant_idx = max(
                 idx

@@ -82,6 +82,8 @@ Open `http://127.0.0.1:8000`:
 
 **Upgrading an existing installation?** Stop older app instances before running the migration step above. Upgrade API clients with the app and reload open tabs. Members upgrading from before `core_0002` must renew AI consent. Direct execution without a [reviewed preview](editions/starter/README.md#reviewing-an-ai-request) now fails. Notes created before `starter_0004` remain readable and editable. AI is disabled on those notes because they lack [consent history](editions/starter/README.md#whose-consent-is-required). Clients must include the last-seen `revision` in the `PATCH` body and the `DELETE` query string for notes. See [saving notes and resolving conflicts](editions/starter/README.md#saving-notes-and-resolving-conflicts).
 
+**Upgrading a custom edition?** Startup validation now fails closed if a custom edition overrides a built-in core region, declares non-monotonic `lattice_levels` (must satisfy `external < personal <= shared <= restricted`), assigns `external` as a tenant table's `default_sensitivity`, marks an edition table `export=True` without a collector in `edition.export.scopes`, or ends a `GUARDIAN` pipeline on an `AIStep` without a following `DeterministicStep` or required `DRAFT_APPROVAL` checkpoint. Fix any reported startup errors before deploying; the bundled Starter edition already conforms.
+
 ### Choosing a destination
 
 [Try local inference with cloud disabled](docs/ai-destinations.md#try-local-inference-with-cloud-disabled) or [configure an approved regional provider](docs/ai-destinations.md#approve-a-regional-deployment). The preview lists destinations that meet policy, quality and recent readiness checks. A local-only request cannot fall back to cloud.

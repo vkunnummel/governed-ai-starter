@@ -185,6 +185,7 @@ def _build_reference_spec() -> AppSpec:
         steps=(
             DeterministicStep("blocklist", check_url_blocklist, "Deterministic domain check"),
             AIStep("advise", guardian_cap, lambda s: {"url": s["clean_url"]}, "advisory"),
+            DeterministicStep("decide", lambda s: {"verdict": s.get("advisory")}, "Final deterministic decision"),
         ),
     )
     return AppSpec(
@@ -465,3 +466,22 @@ def test_spec_rejects_unsafe_configurations():
         ),
     )
     assert any("DeterministicStep" in p for p in validate_spec(replace(spec, pipelines=(unsafe_pipe,))))
+
+
+def test_guardian_pipeline_requires_post_ai_gate():
+    spec = _build_reference_spec()
+    bad = Pipeline(
+        id="guardian_ai_last",
+        name="Guardian ending on AI",
+        steps=(
+            DeterministicStep("pre", lambda s: {"url": s.get("url", "")}, "Pre-check"),
+            AIStep("advise", spec.capabilities[1], lambda s: {"url": s["url"]}, "advisory"),
+        ),
+    )
+    assert any("after its last GUARDIAN AIStep" in p for p in validate_spec(replace(spec, pipelines=(bad,))))
+    opt_cp = replace(bad, steps=(*bad.steps, HumanCheckpoint("opt", CheckpointKind.DRAFT_APPROVAL, required=False)))
+    assert any("after its last GUARDIAN AIStep" in p for p in validate_spec(replace(spec, pipelines=(opt_cp,))))
+    ok_det = replace(bad, steps=(*bad.steps, DeterministicStep("decide", lambda s: {"ok": True}, "Decide")))
+    ok_cp = replace(bad, steps=(*bad.steps, HumanCheckpoint("review", CheckpointKind.DRAFT_APPROVAL, prompt_key="advisory")))
+    assert not validate_spec(replace(spec, pipelines=(ok_det,)))
+    assert not validate_spec(replace(spec, pipelines=(ok_cp,)))

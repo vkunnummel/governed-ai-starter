@@ -85,6 +85,8 @@ def get(
 ) -> Region:
     pool = dict(REGIONS)
     if extra_regions:
+        if overlap := sorted(set(REGIONS) & set(extra_regions)):
+            raise ValueError(f"Edition regions cannot override core regions: {overlap}")
         pool.update(extra_regions)
     if name not in pool:
         raise ValueError(f"Unknown REGION {name!r}; known: {', '.join(sorted(pool))}")

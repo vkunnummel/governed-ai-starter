@@ -202,14 +202,33 @@ def problems(
     if ed.limits.max_managed < 0 or ed.limits.max_managed > ed.limits.max_members:
         issues.append("limits.max_managed must be between 0 and limits.max_members")
 
+    lvls = ed.lattice_levels
+    missing_levels: set[str] = set()
     for label, lvl in (
-        ("external", ed.lattice_levels.external),
-        ("personal", ed.lattice_levels.personal),
-        ("shared", ed.lattice_levels.shared),
-        ("restricted", ed.lattice_levels.restricted),
+        ("external", lvls.external),
+        ("personal", lvls.personal),
+        ("shared", lvls.shared),
+        ("restricted", lvls.restricted),
     ):
         if lvl not in ed.lattice.levels:
+            missing_levels.add(label)
             issues.append(f"lattice_levels.{label} ({lvl!r}) is not in edition lattice")
+    if not missing_levels:
+        if lvls.personal == lvls.external or not ed.lattice.dominates(lvls.personal, lvls.external):
+            issues.append(
+                f"lattice_levels.personal ({lvls.personal!r}) must strictly dominate "
+                f"lattice_levels.external ({lvls.external!r})"
+            )
+        if not ed.lattice.dominates(lvls.shared, lvls.personal):
+            issues.append(
+                f"lattice_levels.shared ({lvls.shared!r}) must dominate "
+                f"lattice_levels.personal ({lvls.personal!r})"
+            )
+        if not ed.lattice.dominates(lvls.restricted, lvls.shared):
+            issues.append(
+                f"lattice_levels.restricted ({lvls.restricted!r}) must dominate "
+                f"lattice_levels.shared ({lvls.shared!r})"
+            )
 
     if not ed.owner_only_permissions.issubset(CORE_PERMISSIONS | ed.permissions):
         issues.append("owner_only_permissions must be declared in CORE_PERMISSIONS or edition.permissions")
@@ -240,13 +259,36 @@ def problems(
     if scope_clash := set(ed.export.scopes) & catalogue.CORE_EXPORT_SCOPES:
         issues.append(f"edition export.scopes collide with core scopes: {sorted(scope_clash)}")
 
+    exported_edition_scopes: set[str] = set()
     for tname, tspec in ed.tables.items():
         if tname in catalogue.CORE_TABLES:
             issues.append(f"edition table {tname!r} collides with core table")
         if tname != tspec.name:
             issues.append(f"edition table key {tname!r} does not match TableSpec.name {tspec.name!r}")
-        if tspec.export and tspec.export_scope not in (catalogue.CORE_EXPORT_SCOPES | set(ed.export.scopes)):
-            issues.append(f"edition table {tname!r} uses unregistered export_scope {tspec.export_scope!r}")
+        if tspec.scope == "tenant" and tspec.default_sensitivity is not None and (
+            tspec.default_sensitivity == lvls.external
+            or (
+                lvls.external in ed.lattice.levels
+                and tspec.default_sensitivity in ed.lattice.levels
+                and ed.lattice.dominates(lvls.external, tspec.default_sensitivity)
+            )
+        ):
+            issues.append(
+                f"tenant edition table {tname!r} cannot use external default_sensitivity "
+                f"{tspec.default_sensitivity!r}"
+            )
+        if tspec.export:
+            if tspec.export_scope not in ed.export.scopes:
+                issues.append(
+                    f"edition table {tname!r} is marked export=True but export_scope "
+                    f"{tspec.export_scope!r} has no collector in edition.export.scopes"
+                )
+            else:
+                exported_edition_scopes.add(tspec.export_scope)
+    if unused_export_scopes := sorted(set(ed.export.scopes) - exported_edition_scopes):
+        issues.append(
+            f"edition export.scopes without an exportable edition table: {unused_export_scopes}"
+        )
 
     for kind_name, tkind in ed.trash_kinds.items():
         if not IDENT_RE.match(kind_name):
@@ -278,7 +320,7 @@ def problems(
 
     for cap in ed.ai_capabilities:
         if cap.permission not in all_perms:
-            issues.append(f"AI capability {cap.name!r} uses undeclared permission {cap.permission!r}")
+            issues.append(f"AI capability {cap.id!r} uses undeclared permission {cap.permission!r}")
 
     for directive, origins in (
         ("frame_src", ed.headers.frame_src),
@@ -293,6 +335,8 @@ def problems(
         issues.append(f"unsupported Permissions-Policy features: {sorted(unknown_feat)}")
 
     for rkey, reg_def in ed.regions.items():
+        if rkey in regions.REGIONS:
+            issues.append(f"edition region {rkey!r} collides with core region")
         if rkey != reg_def.name:
             issues.append(f"edition region key {rkey!r} does not match Region.name {reg_def.name!r}")
         issues.extend(regions.floor_problems(reg_def, lattice=ed.lattice))

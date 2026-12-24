@@ -17,8 +17,8 @@ Pure Python 3.12 library (`pydantic>=2.0,<3.0` only; zero web/DB/HTTP dependenci
 | `roles.py` | `RoleCategory` (`OWNER`, `MANAGER`, `MANAGED`, `PARTICIPANT`), `RoleSpec`, `JurisdictionFloor` (upward-closed `floor_locked_levels`, sovereign `allowed_regions`, monotonic `is_at_least_as_strict_as`). |
 | `policy.py` | Server-only `BackendKind` (`LOCAL_SERVER`, `REGIONAL_CLOUD`, `NON_REGIONAL_CLOUD`), `KeyHolder` (`NONE`, `EGRESS_PROXY`), `BackendSpec`, `ConsentRecord` (fail-closed duplicate merge), `DataContext`, `compute_allowed_backends`, `select_backend` (privacy → cost → quality → id; never falls back outside `allowed_backends`). |
 | `envelope.py` | `SignedEnvelope` (recursively frozen payload + `unfrozen_payload()`), `unfreeze_value`, `sign_envelope`, `verify_envelope` (dual-secret rotation, TTL ≤ 300s, clock-skew guard), `assert_backend_allowed`. |
-| `pipeline.py` | Style B DSL: `DeterministicStep` (supports short-circuit `Veto`), `AIStep`, `HumanCheckpoint` (`PREVIEW_BEFORE_SEND` restricted strictly to `{prompt_key}`, `DRAFT_APPROVAL`), `Pipeline`, `PipelineRunner` (signs monotonically narrowed `allowed_backends`), zero-PII `ExecutionTrace`. |
-| `spec.py` | `AppSpec`, `validate_spec`, `assert_valid_spec` (startup checks: `MANAGED` isolation, secret-column blocking, post-preview `DeterministicStep` re-scrubber requirement, guardian determinism, post-AI `DRAFT_APPROVAL` checkpoint). |
+| `pipeline.py` | Style B AI pipeline DSL: `DeterministicStep` (supports short-circuit `Veto`), `AIStep`, `HumanCheckpoint` (`PREVIEW_BEFORE_SEND` restricted strictly to `{prompt_key}`, `DRAFT_APPROVAL`), `Pipeline`, `PipelineRunner` (signs monotonically narrowed `allowed_backends`), zero-PII `ExecutionTrace`. |
+| `spec.py` | `AppSpec`, `validate_spec`, `assert_valid_spec` (startup checks: `MANAGED` isolation, secret-column blocking, post-preview `DeterministicStep` re-scrubber requirement, guardian post-AI deterministic/human gate, post-AI `DRAFT_APPROVAL` checkpoint). |
 | `conformance.py` | `run_conformance_suite`, `assert_conforms` (10 automated security, custom-lattice, and canary-PII checks). |
 
 ---
