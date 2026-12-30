@@ -1,5 +1,5 @@
 # Hardened two-stage non-root image for governed-ai-starter (built from monorepo root).
-FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS build
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS build
 
 WORKDIR /src
 RUN python -m venv /opt/venv
@@ -12,7 +12,7 @@ RUN grep -v '^-e ' /src/requirements.txt > /tmp/deps.txt && \
     pip install --no-cache-dir -r /tmp/deps.txt && \
     pip install --no-cache-dir /src/packages/metamodel /src/packages/core
 
-FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
